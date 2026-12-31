@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ANGEL STUDIO | Event Order Booking</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (xlsx) for real Excel export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            emeraldDeep: '#061a14',
+            emeraldCard: '#0b2920',
+            emeraldSoft: '#10382c',
+            gold: '#d4af37',
+            goldLight: '#f3e5ab',
+            goldDark: '#a68523',
+            ivory: '#fbf9f4',
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            goldGlow: '0 0 28px rgba(212, 175, 55, 0.28)',
+            luxury: '0 24px 48px -16px rgba(0, 0, 0, 0.6)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top center, #0b2920 0%, #061a14 55%, #030e0b 100%);
+      color: #f3f4f6;
+      min-height: 100vh;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .panel-anim { animation: fadeSlideIn 0.35s ease-out forwards; }
+    .selected-gold {
+      border-color: #d4af37 !important;
+      box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.35), 0 10px 24px -8px rgba(0, 0, 0, 0.45);
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #061a14; }
+    ::-webkit-scrollbar-thumb { background: #d4af37; border-radius: 999px; }
+    #shutter-overlay { pointer-events: none; }
+    #shutter-overlay.active { display: flex !important; pointer-events: all; }
+    .shutter-blade {
+      position: absolute; inset: 0; background: #040c09;
+      transition: transform 0.2s cubic-bezier(0.77, 0, 0.175, 1); will-change: transform;
+    }
+    .shutter-top { clip-path: polygon(0 0, 100% 0, 100% 50%, 0 50%); transform: translateY(-102%); }
+    .shutter-bottom { clip-path: polygon(0 50%, 100% 50%, 100% 100%, 0 100%); transform: translateY(102%); }
+    .shutter-closed .shutter-top, .shutter-closed .shutter-bottom { transform: translateY(0%); }
+    @keyframes flashBurst { 0% { opacity: 0; } 18% { opacity: 0.98; } 100% { opacity: 0; } }
+    .flash-layer.firing { animation: flashBurst 0.65s ease-out forwards; }
+    @keyframes irisPulse {
+      0% { transform: scale(1.25) rotate(0deg); opacity: 0.9; }
+      45% { transform: scale(0.32) rotate(60deg); opacity: 1; }
+      100% { transform: scale(1.35) rotate(95deg); opacity: 0; }
+    }
+    .iris-ring.firing { animation: irisPulse 0.55s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+    @keyframes badgePop {
+      0% { opacity: 0; transform: scale(0.85) translateY(8px); }
+      25% { opacity: 1; transform: scale(1) translateY(0); }
+      80% { opacity: 1; transform: scale(1) translateY(0); }
+      100% { opacity: 0; transform: scale(1.04) translateY(-6px); }
+    }
+    .captured-badge.firing { animation: badgePop 1.05s ease-out forwards; }
+  </style>
+</head>
+<body class="antialiased flex flex-col">
+
+  <!-- Top Gold Accent Strip -->
+  <div class="h-1 w-full bg-gradient-to-r from-goldDark via-goldLight to-goldDark"></div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-gold/25 bg-emeraldDeep/95 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-full border border-gold/60 bg-gradient-to-br from-gold/25 to-emeraldCard flex items-center justify-center shadow-goldGlow shrink-0">
+          <svg class="w-6 h-6 text-goldLight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+            <circle cx="12" cy="13" r="3"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-serif text-xl sm:text-2xl font-bold tracking-wider text-goldLight leading-none">ANGEL STUDIO</h1>
+          <p class="text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-emerald-100/70 mt-1">
+            Avadi, Chennai • 9940339464 / 9150192904
+          </p>
+        </div>
+      </div>
+
+      <!-- Top Actions: WhatsApp, Direct Call, Admin Portal -->
+      <nav class="flex flex-wrap items-center gap-2">
+        <a href="https://wa.me/919940339464?text=Hello%20Angel%20Studio%2C%20I%20would%20like%20to%20enquire%20about%20an%20event%20booking." target="_blank" rel="noopener noreferrer"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-600 text-emeraldDeep shadow transition cursor-pointer">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M20.52 3.48A11.86 11.86 0 0012.06 0C5.46 0 .09 5.37.09 11.97c0 2.11.55 4.17 1.6 5.99L0 24l6.21-1.63a11.92 11.92 0 005.85 1.49h.01c6.6 0 11.97-5.37 11.97-11.97 0-3.2-1.25-6.21-3.52-8.41zM12.07 21.84h-.01a9.87 9.87 0 01-5.03-1.38l-.36-.21-3.68.97.98-3.59-.24-.37a9.86 9.86 0 01-1.52-5.29c0-5.45 4.44-9.89 9.89-9.89 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 012.9 6.99c0 5.45-4.44 9.87-9.92 9.87zm5.42-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.25-.46-2.38-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.21 5.08 4.5.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35z"/>
+          </svg>
+          <span>WhatsApp</span>
+        </a>
+        <a href="tel:+919940339464"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-gold hover:bg-goldLight text-emeraldDeep shadow-goldGlow transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"/>
+          </svg>
+          <span>Call</span>
+        </a>
+        <button id="nav-admin-btn" type="button" onclick="openAdminGate()"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-gold/50 bg-emeraldCard text-goldLight hover:bg-gold/15 transition cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span>Admin Portal</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== CUSTOMER BOOKING VIEW ==================== -->
+  <main id="customer-view" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 flex-1 w-full">
+
+    <!-- Mode Switcher Bar -->
+    <div class="flex justify-center mb-7">
+      <div class="inline-flex p-1.5 rounded-2xl bg-emeraldCard border border-gold/35 shadow-lg">
+        <button id="mode-standard-btn" type="button" onclick="switchBookingMode('standard')"
+          class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-gold text-emeraldDeep shadow">
+          Standard Packages
+        </button>
+        <button id="mode-custom-btn" type="button" onclick="switchBookingMode('custom')"
+          class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-goldLight hover:text-white">
+          Customize Booking
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+      <div class="lg:col-span-8 space-y-6">
+
+        <div id="toast-box" class="hidden rounded-xl bg-amber-500/15 border border-amber-400/50 text-amber-200 px-4 py-3 text-sm font-medium flex items-center gap-2">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+          </svg>
+          <span id="toast-text">Please complete the required fields.</span>
+        </div>
+
+        <!-- ==================== STANDARD PACKAGES MODE ==================== -->
+        <div id="standard-mode-section" class="space-y-6 panel-anim">
+          <section class="bg-emeraldCard/95 border border-gold/25 rounded-3xl p-5 sm:p-7 shadow-luxury">
+            <div class="mb-5">
+              <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-gold">Step 1</span>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-goldLight mt-0.5">Select Event Type</h2>
+            </div>
+            <div id="event-cards-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mb-5"></div>
+            <div>
+              <label for="std-custom-event" class="block text-xs font-semibold uppercase tracking-wider text-emerald-100/80 mb-1.5">
+                Or enter custom event name
+              </label>
+              <input id="std-custom-event" type="text" oninput="handleStdCustomEventInput(this.value)"
+                placeholder="e.g., 25th Anniversary, Naming Ceremony..."
+                class="w-full rounded-xl border border-gold/30 bg-emeraldDeep px-4 py-3 text-sm text-white placeholder-emerald-100/40 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/30 transition" />
+            </div>
+          </section>
+
+          <section id="std-step-2" class="bg-emeraldCard/95 border border-gold/25 rounded-3xl p-5 sm:p-7 shadow-luxury">
+            <div class="mb-5 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-gold">Step 2</span>
+                <h2 class="font-serif text-2xl sm:text-3xl font-bold text-goldLight mt-0.5">
+                  Packages for <span id="std-event-heading" class="italic text-white">Your Event</span>
+                </h2>
+              </div>
+              <span id="std-pkg-hint" class="text-xs text-emerald-100/65">Select a package below</span>
+            </div>
+            <div id="packages-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+          </section>
+
+          <section id="std-step-3" class="bg-emeraldCard/95 border border-gold/25 rounded-3xl p-5 sm:p-7 shadow-luxury">
+            <div class="mb-5">
+              <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-gold">Step 3</span>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-goldLight mt-0.5">Customize Add-Ons</h2>
+              <p class="text-xs text-emerald-100/70 mt-1">Toggle any extras you need. All prices are full round figures.</p>
+            </div>
+            <div id="addons-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+          </section>
+        </div>
+
+        <!-- ==================== CUSTOMIZE BOOKING MODE ==================== -->
+        <div id="custom-mode-section" class="hidden space-y-6 panel-anim">
+          <section class="bg-emeraldCard/95 border border-gold/25 rounded-3xl p-5 sm:p-7 shadow-luxury space-y-6">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-gold">Custom Builder</span>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-goldLight mt-0.5">Build Your Own Package</h2>
+              <p class="text-xs text-emerald-100/70 mt-1">Starting from ₹8,000. Flat round pricing with no per-photo charges.</p>
+            </div>
+
+            <div>
+              <label for="cb-event-name" class="block text-xs font-bold uppercase tracking-wider text-goldLight mb-1.5">Event Name</label>
+              <input id="cb-event-name" type="text" oninput="updateCustomBuilder()" placeholder="e.g., Corporate Summit, Naming Ceremony, Anniversary..."
+                class="w-full rounded-xl border border-gold/30 bg-emeraldDeep px-4 py-3 text-sm text-white placeholder-emerald-100/40 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/30 transition" />
+            </div>
+
+            <!-- Services -->
+            <div>
+              <span class="block text-xs font-bold uppercase tracking-wider text-goldLight mb-3">Choose Services</span>
+              <div id="cb-services-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5"></div>
+            </div>
+
+            <!-- Tiers: Compact (8K) / Moderate (12K) / Luxury (18K) -->
+            <div>
+              <span class="block text-xs font-bold uppercase tracking-wider text-goldLight mb-3">Select Tier (Flat Base Pricing)</span>
+              <div id="cb-tiers-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- ==================== SHARED CUSTOMER DETAILS FORM ==================== -->
+        <section id="details-section" class="bg-emeraldCard/95 border border-gold/25 rounded-3xl p-5 sm:p-7 shadow-luxury">
+          <div class="mb-5">
+            <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-gold">Final Step</span>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-goldLight mt-0.5">Customer Details &amp; Venue</h2>
+          </div>
+
+          <form id="booking-form" onsubmit="handleBookingSubmit(event)" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="cust-name" class="block text-xs font-bold uppercase tracking-wider text-emerald-100/85 mb-1.5">Full Name <span class="text-red-400">*</span></label>
+                <input id="cust-name" type="text" required placeholder="Enter your full name"
+                  class="w-full rounded-xl border border-gold/30 bg-emeraldDeep px-4 py-3 text-sm text-white placeholder-emerald-100/40 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/30" />
+              </div>
+              <div>
+                <label for="cust-phone" class="block text-xs font-bold uppercase tracking-wider text-emerald-100/85 mb-1.5">Phone Number <span class="text-red-400">*</span></label>
+                <input id="cust-phone" type="tel" required placeholder="e.g., 9876543210"
+                  class="w-full rounded-xl border border-gold/30 bg-emeraldDeep px-4 py-3 text-sm text-white placeholder-emerald-100/40 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/30" />
+              </div>
+              <div>
+                <label for="event-date" class="block text-xs font-bold uppercase tracking-wider text-emerald-100/85 mb-1.5">Event Date <span class="text-red-400">*</span></label>
+                <input id="event-date" type="date" required oninput="updateSummary()"
+                  class="w-full rounded-xl border border-gold/30 bg-emeraldDeep px-4 py-3 text-sm text-white focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/30 [color-scheme:dark]" />
+              </div>
+              <div>
+                <label for="event-time" class="block text-xs font-bold uppercase tracking-wider text-emerald-100/85 mb-1.5">Event Time (Analog Clock Picker)</label>
+                <div class="relative">
+                  <input id="event-time" type="text" readonly onclick="openClockModal()" value="06:30 PM" placeholder="Tap to pick time"
+                    class="w-full rounded-xl border border-gold/30 bg-emeraldDeep px-4 py-3 pr-11 text-sm text-goldLight font-semibold cursor-pointer focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/30" />
+                  <button type="button" onclick="openClockModal()" aria-label="Open Clock Picker"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 text-gold hover:text-goldLight cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                      <circle cx="12" cy="12" r="9"/>
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label for="event-location" class="block text-xs font-bold uppercase tracking-wider text-emerald-100/85 mb-1.5">Venue / Location</label>
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <input id="event-location" type="text" oninput="updateSummary()" placeholder="Hall name, street address, or area"
+                  class="flex-1 rounded-xl border border-gold/30 bg-emeraldDeep px-4 py-3 text-sm text-white placeholder-emerald-100/40 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/30" />
+                <button id="gps-btn" type="button" onclick="useCurrentLocation()"
+                  class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emeraldSoft border border-gold/45 text-goldLight hover:bg-gold/15 text-xs font-semibold whitespace-nowrap transition cursor-pointer">
+                  <svg id="gps-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v3m0 14v3m10-10h-3M5 12H2m10-7a7 7 0 100 14 7 7 0 000-14z"/>
+                    <circle cx="12" cy="12" r="2.5"/>
+                  </svg>
+                  <span id="gps-text">Use Current Location</span>
+                </button>
+              </div>
+              <p id="gps-status" class="hidden text-[11px] text-emerald-200/80 mt-1.5"></p>
+            </div>
+
+            <div>
+              <label for="cust-notes" class="block text-xs font-bold uppercase tracking-wider text-emerald-100/85 mb-1.5">Requirements / Notes</label>
+              <textarea id="cust-notes" rows="3" placeholder="Special requests, schedules, frame sizes..."
+                class="w-full rounded-xl border border-gold/30 bg-emeraldDeep px-4 py-3 text-sm text-white placeholder-emerald-100/40 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/30 resize-none"></textarea>
+            </div>
+
+            <button type="submit"
+              class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-goldDark via-gold to-goldDark px-7 py-4 text-sm font-bold uppercase tracking-wider text-emeraldDeep shadow-goldGlow hover:brightness-105 transition cursor-pointer">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                <circle cx="12" cy="13" r="3"/>
+              </svg>
+              <span>Confirm Booking</span>
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <!-- Right Sticky Live Summary Panel -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-24">
+        <div class="rounded-3xl bg-emeraldCard/95 border border-gold/40 shadow-luxury p-6">
+          <div class="flex items-center justify-between border-b border-gold/25 pb-4 mb-4">
+            <div>
+              <h3 class="font-serif text-2xl font-bold text-goldLight">Live Summary</h3>
+              <p id="sum-mode" class="text-[11px] uppercase tracking-[0.18em] text-emerald-200/70">Standard Packages</p>
+            </div>
+            <div class="w-9 h-9 rounded-full bg-gold/15 border border-gold/40 flex items-center justify-center">
+              <svg class="w-4 h-4 text-goldLight" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="space-y-3 text-sm">
+            <div class="flex justify-between gap-2">
+              <span class="text-emerald-100/70">Event</span>
+              <span id="sum-event" class="font-semibold text-goldLight text-right">Not selected</span>
+            </div>
+            <div class="flex justify-between gap-2 pt-2.5 border-t border-gold/15">
+              <div>
+                <span class="text-emerald-100/70 block">Package / Tier</span>
+                <span id="sum-pkg" class="text-xs font-medium text-white">Select an option</span>
+              </div>
+              <span id="sum-pkg-price" class="font-semibold text-goldLight whitespace-nowrap">₹0</span>
+            </div>
+            <div class="pt-2.5 border-t border-gold/15">
+              <span class="text-emerald-100/70 block mb-1.5">Add-Ons / Services</span>
+              <ul id="sum-addons" class="space-y-1 text-xs text-emerald-100/90">
+                <li class="italic text-emerald-200/50">None selected</li>
+              </ul>
+            </div>
+            <div class="pt-2.5 border-t border-gold/15 text-xs space-y-1">
+              <div class="flex justify-between gap-2"><span class="text-emerald-100/70">Date &amp; Time</span><span id="sum-datetime" class="text-white text-right">—</span></div>
+              <div class="flex justify-between gap-2"><span class="text-emerald-100/70">Location</span><span id="sum-location" class="text-white text-right truncate max-w-[180px]">—</span></div>
+            </div>
+            <div class="pt-4 mt-3 border-t border-gold/40 flex items-baseline justify-between">
+              <span class="text-xs uppercase tracking-widest text-goldLight font-semibold">Total Estimate</span>
+              <span id="sum-total" class="font-serif text-3xl font-bold text-goldLight">₹0</span>
+            </div>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-gold/20 text-[11px] text-emerald-100/75 space-y-1">
+            <p class="font-bold text-goldLight">ANGEL STUDIO</p>
+            <p>No. 71, Sekkadu Main Road, Sekkadu, Avadi, Chennai - 600071</p>
+            <p>Call / WhatsApp: <a href="tel:+919940339464" class="text-goldLight hover:underline">9940339464</a>, <a href="tel:+919150192904" class="text-goldLight hover:underline">9150192904</a></p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ==================== ADMIN DASHBOARD VIEW ==================== -->
+  <main id="admin-view" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 flex-1 w-full space-y-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="font-serif text-3xl font-bold text-goldLight">Admin Portal</h2>
+        <p class="text-xs text-emerald-100/70">Manage studio bookings, update statuses, and export to Excel (.xlsx).</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="showCustomerView()" class="px-4 py-2 rounded-xl border border-gold/40 bg-emeraldCard text-xs font-semibold text-goldLight hover:bg-gold/15 transition cursor-pointer">
+          Back to Booking Page
+        </button>
+        <button type="button" onclick="logoutAdmin()" class="px-4 py-2 rounded-xl bg-red-600/90 hover:bg-red-700 text-xs font-semibold text-white transition cursor-pointer">
+          Logout
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="rounded-2xl bg-emeraldCard border border-gold/30 p-5">
+        <p class="text-[11px] uppercase tracking-wider text-emerald-100/70">Total Bookings</p>
+        <p id="kpi-total" class="font-serif text-3xl font-bold text-goldLight mt-1">0</p>
+      </div>
+      <div class="rounded-2xl bg-emeraldCard border border-gold/30 p-5">
+        <p class="text-[11px] uppercase tracking-wider text-emerald-100/70">Total Est. Revenue</p>
+        <p id="kpi-revenue" class="font-serif text-3xl font-bold text-goldLight mt-1">₹0</p>
+      </div>
+      <div class="rounded-2xl bg-emeraldCard border border-gold/30 p-5">
+        <p class="text-[11px] uppercase tracking-wider text-emerald-100/70">Pending Orders</p>
+        <p id="kpi-pending" class="font-serif text-3xl font-bold text-amber-300 mt-1">0</p>
+      </div>
+      <div class="rounded-2xl bg-emeraldCard border border-gold/30 p-5">
+        <p class="text-[11px] uppercase tracking-wider text-emerald-100/70">Confirmed Orders</p>
+        <p id="kpi-confirmed" class="font-serif text-3xl font-bold text-emerald-300 mt-1">0</p>
+      </div>
+    </div>
+
+    <div class="rounded-2xl bg-emeraldCard border border-gold/25 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="flex flex-col sm:flex-row gap-3 flex-1">
+        <input id="admin-search" type="text" oninput="renderAdminTable()" placeholder="Search ID, name, phone, event..."
+          class="flex-1 rounded-xl border border-gold/30 bg-emeraldDeep px-4 py-2.5 text-sm text-white placeholder-emerald-100/40 focus:border-gold focus:outline-none" />
+        <select id="admin-status-filter" onchange="renderAdminTable()"
+          class="rounded-xl border border-gold/30 bg-emeraldDeep px-4 py-2.5 text-sm text-white focus:border-gold focus:outline-none">
+          <option value="All">All Statuses</option>
+          <option value="Pending">Pending</option>
+          <option value="Confirmed">Confirmed</option>
+          <option value="Completed">Completed</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="exportBookingsExcel()"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-goldDark via-gold to-goldDark text-emeraldDeep text-xs font-bold uppercase tracking-wider shadow cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          <span>Download Excel (.xlsx)</span>
+        </button>
+        <!-- <button type="button" onclick="loadSampleOrders()"
+          class="px-4 py-2.5 rounded-xl border border-gold/40 bg-emeraldDeep text-xs font-semibold text-goldLight hover:bg-gold/15 transition cursor-pointer">
+          Load 2 Sample Orders
+        </button> -->
+      </div>
+    </div>
+
+    <div class="rounded-2xl bg-ivory text-gray-800 border border-gold/30 overflow-hidden shadow-luxury">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm min-w-[1100px]">
+          <thead class="bg-emeraldDeep text-goldLight uppercase text-[11px] tracking-wider">
+            <tr>
+              <th class="px-4 py-3.5">ID</th>
+              <th class="px-4 py-3.5">Date Booked</th>
+              <th class="px-4 py-3.5">Customer</th>
+              <th class="px-4 py-3.5">Event &amp; Package/Tier</th>
+              <th class="px-4 py-3.5">Type / Qty</th>
+              <th class="px-4 py-3.5">Services / Add-Ons</th>
+              <th class="px-4 py-3.5">Event Date &amp; Time</th>
+              <th class="px-4 py-3.5">Location</th>
+              <th class="px-4 py-3.5">Total (₹)</th>
+              <th class="px-4 py-3.5">Status</th>
+              <th class="px-4 py-3.5 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="admin-tbody" class="divide-y divide-gray-200"></tbody>
+        </table>
+      </div>
+      <div id="admin-empty" class="hidden py-14 text-center px-4">
+        <p class="font-serif text-2xl font-bold text-emeraldDeep">No Bookings Yet</p>
+        <p class="text-sm text-gray-500 mt-1 mb-4">Customer bookings will appear here automatically.</p>
+        <!-- <button type="button" onclick="loadSampleOrders()" class="px-5 py-2.5 rounded-xl bg-emeraldDeep text-goldLight text-xs font-semibold cursor-pointer">
+          Load 2 Sample Orders
+        </button> -->
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== ANALOG CLOCK TIME PICKER MODAL ==================== -->
+  <div id="clock-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm items-center justify-center p-4">
+    <div class="bg-emeraldCard rounded-3xl border border-gold/50 shadow-luxury w-full max-w-xs p-6 text-center">
+      <p class="text-[11px] uppercase tracking-[0.2em] text-gold mb-2">Select Event Time</p>
+      <div class="flex items-center justify-center gap-2 mb-4">
+        <button id="clk-hour-disp" type="button" onclick="setClockMode('hour')"
+          class="font-serif text-4xl font-bold px-3 py-1 rounded-xl bg-emeraldDeep border border-gold text-goldLight cursor-pointer">06</button>
+        <span class="font-serif text-3xl text-goldLight">:</span>
+        <button id="clk-min-disp" type="button" onclick="setClockMode('minute')"
+          class="font-serif text-4xl font-bold px-3 py-1 rounded-xl bg-emeraldDeep border border-transparent text-emerald-100/70 cursor-pointer">30</button>
+        <div class="flex flex-col gap-1 ml-1">
+          <button id="clk-am-btn" type="button" onclick="setClockPeriod('AM')"
+            class="px-2 py-0.5 rounded-md text-xs font-bold border border-gold/30 text-emerald-100/70 cursor-pointer">AM</button>
+          <button id="clk-pm-btn" type="button" onclick="setClockPeriod('PM')"
+            class="px-2 py-0.5 rounded-md text-xs font-bold bg-gold text-emeraldDeep cursor-pointer">PM</button>
+        </div>
+      </div>
+      <div id="clock-dial" class="relative w-60 h-60 mx-auto rounded-full bg-emeraldDeep border-2 border-gold/40 shadow-inner select-none cursor-pointer">
+        <div id="clock-hand" class="absolute left-1/2 bottom-1/2 w-0.5 h-20 bg-gold origin-bottom transition-transform duration-150" style="transform: translateX(-50%) rotate(180deg);">
+          <div class="absolute -top-2 -left-2 w-4 h-4 rounded-full bg-gold shadow-goldGlow"></div>
+        </div>
+        <div class="absolute left-1/2 top-1/2 w-3 h-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-goldLight"></div>
+        <div id="clock-numbers" class="absolute inset-0"></div>
+      </div>
+      <div class="flex gap-3 mt-5">
+        <button type="button" onclick="closeClockModal()" class="flex-1 py-2.5 rounded-xl border border-gold/30 text-xs font-semibold text-emerald-100 hover:bg-emeraldDeep transition cursor-pointer">Cancel</button>
+        <button type="button" onclick="confirmClockTime()" class="flex-1 py-2.5 rounded-xl bg-gold text-emeraldDeep text-xs font-bold uppercase tracking-wider cursor-pointer">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== ADMIN LOGIN MODAL ==================== -->
+  <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
+    <div class="bg-emeraldCard rounded-3xl border border-gold/50 shadow-luxury max-w-sm w-full p-7 relative">
+      <button type="button" onclick="closeAdminLogin()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-emeraldDeep text-emerald-100 flex items-center justify-center cursor-pointer">✕</button>
+      <div class="text-center mb-5">
+        <h3 class="font-serif text-2xl font-bold text-goldLight">Admin Login</h3>
+        <p class="text-xs text-emerald-100/70 mt-1">Enter password to access bookings</p>
+      </div>
+      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <div class="relative">
+          <input id="admin-pw-input" type="password" required placeholder="Password"
+            class="w-full rounded-xl border border-gold/40 bg-emeraldDeep px-4 py-3 pr-11 text-sm text-white focus:border-gold focus:outline-none" />
+          <button type="button" onclick="toggleAdminPw()" class="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-200/70 hover:text-goldLight cursor-pointer" aria-label="Toggle password">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+          </button>
+        </div>
+        <p id="admin-pw-error" class="hidden text-xs text-red-400 font-medium">Incorrect password. Default is <code>angel2026</code>.</p>
+        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-goldDark via-gold to-goldDark text-emeraldDeep font-bold text-xs uppercase tracking-wider cursor-pointer">
+          Unlock Admin Portal
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== SHUTTER OVERLAY ==================== -->
+  <div id="shutter-overlay" class="hidden fixed inset-0 z-50 items-center justify-center overflow-hidden bg-black/50 backdrop-blur-[2px]">
+    <div class="absolute inset-6 sm:inset-12 pointer-events-none">
+      <div class="absolute top-0 left-0 w-10 h-10 border-t-4 border-l-4 border-goldLight rounded-tl-md"></div>
+      <div class="absolute top-0 right-0 w-10 h-10 border-t-4 border-r-4 border-goldLight rounded-tr-md"></div>
+      <div class="absolute bottom-0 left-0 w-10 h-10 border-b-4 border-l-4 border-goldLight rounded-bl-md"></div>
+      <div class="absolute bottom-0 right-0 w-10 h-10 border-b-4 border-r-4 border-goldLight rounded-br-md"></div>
+    </div>
+    <div class="shutter-blade shutter-top"></div>
+    <div class="shutter-blade shutter-bottom"></div>
+    <div id="iris-ring" class="iris-ring relative z-20 w-28 h-28 rounded-full border-4 border-goldLight flex items-center justify-center opacity-0">
+      <div class="w-16 h-16 rounded-full border-2 border-dashed border-goldLight"></div>
+    </div>
+    <div id="flash-layer" class="flash-layer absolute inset-0 bg-white opacity-0 z-30"></div>
+    <div id="captured-badge" class="captured-badge relative z-40 px-6 py-3 rounded-2xl bg-emeraldDeep border-2 border-gold shadow-goldGlow text-center opacity-0">
+      <p class="font-serif text-xl sm:text-2xl font-bold text-goldLight">CLICK! Booking Captured</p>
+      <p class="text-[11px] uppercase tracking-[0.2em] text-emerald-100/80">Saved to Angel Studio</p>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRMATION MODAL ==================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-ivory text-gray-800 rounded-3xl border-2 border-gold shadow-luxury max-w-xl w-full p-6 sm:p-8 relative my-8">
+      <button type="button" onclick="closeConfirmModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 cursor-pointer">✕</button>
+      <div class="text-center mb-5">
+        <div class="w-14 h-14 mx-auto rounded-full bg-emeraldDeep border-2 border-gold flex items-center justify-center shadow-goldGlow mb-2">
+          <svg class="w-7 h-7 text-goldLight" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <h3 class="font-serif text-3xl font-bold text-emeraldDeep">Booking Confirmed!</h3>
+        <p class="text-xs text-gray-600 mt-1">Booking ID: <span id="conf-id" class="font-mono font-bold text-goldDark text-sm">AS-0000</span></p>
+      </div>
+      <div id="conf-body" class="space-y-3 mb-6 text-sm"></div>
+      <div class="flex flex-col sm:flex-row gap-3">
+        <a id="conf-wa-btn" href="#" target="_blank" rel="noopener noreferrer"
+          class="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-3 text-sm font-semibold transition">
+          Send on WhatsApp
+        </a>
+        <button id="conf-copy-btn" type="button" onclick="copyBookingSummary()"
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-emeraldDeep/10 hover:bg-gold/20 border border-gold/50 text-emeraldDeep px-5 py-3 text-sm font-semibold transition cursor-pointer">
+          Copy Summary
+        </button>
+      </div>
+      <button type="button" onclick="bookAnotherEvent()" class="w-full mt-3 py-2 text-xs font-semibold text-emeraldDeep hover:text-goldDark underline underline-offset-4 cursor-pointer">
+        Book Another Event
+      </button>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-gold/20 bg-emeraldDeep/95 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-emerald-100/70">
+      <p>© <span id="footer-year">2026</span> <span class="text-goldLight font-semibold">ANGEL STUDIO</span>. No. 71, Sekkadu Main Road, Sekkadu, Avadi, Chennai - 600071.</p>
+      <p>9940339464 • 9150192904</p>
+    </div>
+  </footer>
+
+  <script>
+    const ADMIN_PASSWORD = "angel2026";
+    const STORAGE_KEY = "angel_studio_bookings";
+
+    const state = {
+      mode: 'standard',
+      eventKey: 'corporate',
+      eventName: 'Corporate Event',
+      selectedPkgId: 'C01',
+      selectedAddOns: new Set(),
+      upgradeAlbumTier: 5000,
+      cbServices: new Set(['trad_photo']),
+      cbTier: 'compact',
+      clockMode: 'hour',
+      clockHour: 6,
+      clockMinute: 30,
+      clockPeriod: 'PM',
+      latestSummaryText: '',
+      adminUnlocked: false
+    };
+
+    const EVENT_TYPES = [
+      { id: 'birthday', label: 'Birthday', icon: '🎂' },
+      { id: 'wedding', label: 'Wedding', icon: '💍' },
+      { id: 'house_warming', label: 'House Warming', icon: '🏡' },
+      { id: 'engagement', label: 'Engagement', icon: '💎' },
+      { id: 'puberty', label: 'Puberty Ceremony', icon: '🌸' },
+      { id: 'baby_shower', label: 'Baby Shower', icon: '👶' },
+      { id: 'corporate', label: 'Corporate Event', icon: '🏢' }
+    ];
+
+    const PACKAGES = {
+      corporate: [
+        { id: 'C01', name: 'C01 Essential', price: 15000, badge: 'Starter', qty: 'Digital', items: ['Traditional corporate photography', 'Color-corrected digital gallery', 'Cloud link for team sharing'], included: [] },
+        { id: 'C02', name: 'C02 Executive', price: 50000, badge: 'Popular', qty: 'Digital', items: ['Traditional photo & video coverage', 'Candid event coverage', 'Edited highlight reel', 'Pendrive & cloud delivery'], included: ['trad_video', 'candid_photo', 'pendrive'] },
+        { id: 'C03', name: 'C03 Enterprise', price: 150000, badge: '1.5L Summit', qty: 'Digital', items: ['Multi-camera photo & cinema video crew', 'Dedicated candid & highlight editor', 'Drone coverage & LED wall live relay', 'Priority digital delivery & archive drive'], included: ['trad_video', 'candid_photo', 'drone', 'led_walls', 'pendrive'] }
+      ],
+      birthday: [
+        { id: 'A01', name: 'A01 Birthday', price: 8000, badge: 'Starter', qty: 100, items: ['Traditional photography', '100 photos', '1 photo frame'], included: [] },
+        { id: 'A02', name: 'A02 Birthday', price: 12000, badge: 'Popular', qty: 150, items: ['Traditional photography', '150 photos', '1 photo frame'], included: [] },
+        { id: 'A03', name: 'A03 Birthday', price: 18000, badge: 'Best Value', qty: 200, items: ['Traditional photography', '200 photos', '2 photo frames', 'Table calendar'], included: [] }
+      ],
+      wedding: [
+        { id: 'WB01', name: 'WB01 Bronze', price: 15000, badge: 'Classic', qty: 150, items: ['Traditional photography', 'Synthetic/exclusive album 150 photos', 'Exclusive pad & box', '2 photo frames', 'Table calendar', 'Soft copy in pendrive'], included: ['pendrive'] },
+        { id: 'WS02', name: 'WS02 Silver', price: 25000, badge: 'Most Popular', qty: 200, items: ['Traditional photography & videography', '200-photo exclusive album with pad & box', '2 frames', 'Table calendar', 'Pendrive'], included: ['trad_video', 'pendrive'] },
+        { id: 'WG03', name: 'WG03 Gold', price: 42000, badge: 'Luxury', qty: 250, items: ['Traditional photo & video', 'Candid photography', '250-photo luxury album with pad & box', '2 frames', 'Table calendar', 'Pendrive'], included: ['trad_video', 'candid_photo', 'pendrive'] }
+      ],
+      default: [
+        { id: 'Essential', name: 'Essential', price: 10000, badge: 'Essential', qty: 150, items: ['150 photos', 'Traditional photo', '1 frame'], included: [] },
+        { id: 'Standard', name: 'Standard', price: 16000, badge: 'Recommended', qty: 200, items: ['200 photos', 'Traditional photo', '1 frame', 'Table calendar'], included: [] },
+        { id: 'Premium', name: 'Premium', price: 28000, badge: 'Signature', qty: 250, items: ['250 photos', 'Traditional photo & video', 'Exclusive album', '2 frames', 'Pendrive'], included: ['trad_video', 'pendrive'] }
+      ]
+    };
+
+    const ADD_ONS = [
+      { id: 'trad_video', name: 'Traditional Video', price: 12000 },
+      { id: 'candid_photo', name: 'Candid Photo', price: 8000 },
+      { id: 'candid_video', name: 'Candid Video', price: 10000 },
+      { id: 'drone', name: 'Drone Coverage', price: 12000 },
+      { id: 'spin_360', name: '360° Spin Selfie Booth', price: 8000 },
+      { id: 'led_walls', name: 'LED Walls', price: 15000 },
+      { id: 'live_stream', name: 'Live Streaming', price: 6000 },
+      { id: 'acrylic_pad_box', name: 'Acrylic Pad with Box', price: 5000, albumOnly: true },
+      { id: 'upgrade_album', name: 'Upgrade Album', isTiered: true, tiers: [5000, 10000, 15000], albumOnly: true },
+      { id: 'pre_shoot', name: 'Pre Shoot — Photo & Video', price: 15000 },
+      { id: 'post_shoot', name: 'Post Shoot — Photo & Video', price: 15000 },
+      { id: 'theme_shoot', name: 'Theme Shoot — 4 hrs', price: 8000 },
+      { id: 'pendrive', name: 'Pendrive Soft Copy', price: 1000 },
+      { id: 'photo_gifts', name: 'Photo Gifts & Extra Frames', price: 2000 }
+    ];
+
+    const CUSTOM_SERVICES = [
+      { id: 'trad_photo', name: 'Traditional Photo', price: 0 },
+      { id: 'trad_video', name: 'Traditional Video', price: 12000 },
+      { id: 'candid_photo', name: 'Candid Photo', price: 8000 },
+      { id: 'candid_video', name: 'Candid Video', price: 10000 },
+      { id: 'drone', name: 'Drone', price: 12000 },
+      { id: 'led_walls', name: 'LED Walls', price: 15000 },
+      { id: 'spin_360', name: '360° Spin Selfie Booth', price: 8000 },
+      { id: 'live_stream', name: 'Live Streaming', price: 6000 },
+      { id: 'pre_shoot', name: 'Pre Shoot', price: 15000 },
+      { id: 'post_shoot', name: 'Post Shoot', price: 15000 },
+      { id: 'theme_shoot', name: 'Theme Shoot (4h)', price: 8000 },
+      { id: 'pendrive', name: 'Pendrive', price: 1000 },
+      { id: 'photo_gifts', name: 'Photo Gifts', price: 2000 },
+      { id: 'extra_frames', name: 'Extra Frames', price: 1000 }
+    ];
+
+    // Flat base tiers starting from ₹8,000 — NO per-photo pricing, NO 500 or 50 amounts
+    const TIER_CONFIG = {
+      compact: { label: 'Compact', basePrice: 8000, desc: 'Essential event coverage & digital gallery delivery' },
+      moderate: { label: 'Moderate', basePrice: 12000, desc: 'Extended coverage with priority editing & cloud share' },
+      luxury: { label: 'Luxury', basePrice: 18000, desc: 'Full premium coverage, highlight edit, pendrive & priority grading' }
+    };
+
+    const inr = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-text').textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => box.classList.add('hidden'), 3500);
+    }
+
+    function showCustomerView() {
+      document.getElementById('customer-view').classList.remove('hidden');
+      document.getElementById('admin-view').classList.add('hidden');
+      document.getElementById('nav-admin-btn').className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border border-gold/50 bg-emeraldCard text-goldLight hover:bg-gold/15 transition cursor-pointer';
+    }
+
+    function switchBookingMode(mode) {
+      state.mode = mode;
+      const isStd = mode === 'standard';
+      document.getElementById('standard-mode-section').classList.toggle('hidden', !isStd);
+      document.getElementById('custom-mode-section').classList.toggle('hidden', isStd);
+      document.getElementById('mode-standard-btn').className = isStd
+        ? 'px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-gold text-emeraldDeep shadow'
+        : 'px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-goldLight hover:text-white';
+      document.getElementById('mode-custom-btn').className = !isStd
+        ? 'px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer bg-gold text-emeraldDeep shadow'
+        : 'px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer text-goldLight hover:text-white';
+      updateSummary();
+    }
+
+    function getPkgList() {
+      if (state.eventKey === 'corporate') return PACKAGES.corporate;
+      if (state.eventKey === 'birthday') return PACKAGES.birthday;
+      if (state.eventKey === 'wedding') return PACKAGES.wedding;
+      return PACKAGES.default;
+    }
+
+    function getSelectedPkg() {
+      return getPkgList().find(p => p.id === state.selectedPkgId) || null;
+    }
+
+    function renderEventCards() {
+      document.getElementById('event-cards-grid').innerHTML = EVENT_TYPES.map(ev => {
+        const active = state.eventKey === ev.id;
+        return `
+          <button type="button" onclick="selectEvent('${ev.id}', '${ev.label}')"
+            class="p-3.5 rounded-2xl border-2 text-left transition cursor-pointer ${
+              active ? 'bg-emeraldSoft selected-gold' : 'bg-emeraldDeep/70 border-gold/20 hover:border-gold/55'
+            }">
+            <div class="text-2xl mb-1.5">${ev.icon}</div>
+            <div class="text-xs sm:text-sm font-semibold text-goldLight">${ev.label}</div>
+          </button>`;
+      }).join('');
+    }
+
+    function selectEvent(id, label) {
+      state.eventKey = id;
+      state.eventName = label;
+      state.selectedPkgId = getPkgList()[0].id;
+      if (id === 'corporate') {
+        state.selectedAddOns.delete('acrylic_pad_box');
+        state.selectedAddOns.delete('upgrade_album');
+      }
+      document.getElementById('std-custom-event').value = '';
+      renderEventCards();
+      renderPackages();
+      renderAddOns();
+      updateSummary();
+    }
+
+    function handleStdCustomEventInput(val) {
+      const v = val.trim();
+      if (!v) return;
+      const lower = v.toLowerCase();
+      state.eventKey = lower.includes('corporate') ? 'corporate' : (lower.includes('birthday') ? 'birthday' : (lower.includes('wedding') || lower.includes('marriage') ? 'wedding' : 'other'));
+      state.eventName = v;
+      state.selectedPkgId = getPkgList()[0].id;
+      renderEventCards();
+      renderPackages();
+      renderAddOns();
+      updateSummary();
+    }
+
+    function renderPackages() {
+      document.getElementById('std-event-heading').textContent = state.eventName || 'Your Event';
+      document.getElementById('std-pkg-hint').textContent = state.eventKey === 'corporate' ? 'Est. ₹15,000 – ₹1,50,000 (No Album)' : 'Select a package below';
+      document.getElementById('packages-grid').innerHTML = getPkgList().map(pkg => {
+        const active = state.selectedPkgId === pkg.id;
+        return `
+          <div onclick="selectPackage('${pkg.id}')"
+            class="rounded-2xl p-5 border-2 cursor-pointer transition flex flex-col justify-between ${
+              active ? 'bg-emeraldSoft selected-gold' : 'bg-emeraldDeep/70 border-gold/20 hover:border-gold/55'
+            }">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider mb-2 ${
+                active ? 'bg-gold text-emeraldDeep' : 'bg-gold/15 text-goldLight'
+              }">${pkg.badge}</span>
+              <h3 class="font-serif text-xl font-bold text-white">${pkg.name}</h3>
+              <p class="font-serif text-3xl font-bold text-goldLight my-2">${inr(pkg.price)}</p>
+              <ul class="space-y-1.5 text-xs text-emerald-100/85 mb-4">
+                ${pkg.items.map(i => `<li class="flex items-start gap-1.5"><span class="text-gold">✓</span><span>${i}</span></li>`).join('')}
+              </ul>
+            </div>
+            <div class="w-full text-center py-2 rounded-xl text-xs font-bold uppercase tracking-wider ${
+              active ? 'bg-gold text-emeraldDeep' : 'border border-gold/35 text-goldLight'
+            }">${active ? 'Selected' : 'Select'}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function selectPackage(id) {
+      state.selectedPkgId = id;
+      renderPackages();
+      renderAddOns();
+      updateSummary();
+    }
+
+    function renderAddOns() {
+      const pkg = getSelectedPkg();
+      const included = pkg ? pkg.included : [];
+      const visibleAddOns = state.eventKey === 'corporate' ? ADD_ONS.filter(a => !a.albumOnly) : ADD_ONS;
+      document.getElementById('addons-grid').innerHTML = visibleAddOns.map(a => {
+        const active = state.selectedAddOns.has(a.id);
+        const isInc = included.includes(a.id);
+        const priceTxt = a.isTiered ? (active ? `+${inr(state.upgradeAlbumTier)}` : '₹5K / ₹10K / ₹15K') : `+${inr(a.price)}`;
+        const tierBtns = (a.isTiered && active) ? `
+          <div class="flex flex-wrap gap-1.5 mt-2" onclick="event.stopPropagation()">
+            ${a.tiers.map(t => `<button type="button" onclick="setAlbumTier(${t})"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                state.upgradeAlbumTier === t ? 'bg-gold text-emeraldDeep border-gold' : 'bg-emeraldDeep text-goldLight border-gold/30'
+              }">${inr(t)}</button>`).join('')}
+          </div>` : '';
+        return `
+          <div onclick="toggleAddOn('${a.id}')"
+            class="rounded-2xl p-4 border-2 cursor-pointer transition flex items-start gap-3 ${
+              active ? 'bg-emeraldSoft selected-gold' : 'bg-emeraldDeep/70 border-gold/20 hover:border-gold/55'
+            }">
+            <div class="w-5 h-5 mt-0.5 rounded-md border-2 flex items-center justify-center shrink-0 ${
+              active ? 'bg-gold border-gold text-emeraldDeep' : 'border-gold/40'
+            }">${active ? '✓' : ''}</div>
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between gap-2">
+                <span class="text-sm font-semibold text-white">${a.name}</span>
+                <span class="text-xs font-bold text-goldLight whitespace-nowrap">${priceTxt}</span>
+              </div>
+              ${isInc ? `<span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-semibold">Included in package</span>` : ''}
+              ${tierBtns}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function toggleAddOn(id) {
+      if (state.selectedAddOns.has(id)) state.selectedAddOns.delete(id);
+      else state.selectedAddOns.add(id);
+      renderAddOns();
+      updateSummary();
+    }
+
+    function setAlbumTier(t) {
+      state.upgradeAlbumTier = t;
+      state.selectedAddOns.add('upgrade_album');
+      renderAddOns();
+      updateSummary();
+    }
+
+    // ==================== CUSTOMIZE BOOKING (STARTING ₹8,000, NO PER-PHOTO PRICE) ====================
+    function renderCustomBuilderControls() {
+      document.getElementById('cb-services-grid').innerHTML = CUSTOM_SERVICES.map(s => {
+        const active = state.cbServices.has(s.id);
+        return `
+          <button type="button" onclick="toggleCustomService('${s.id}')"
+            class="flex items-center justify-between gap-2 p-3 rounded-xl border text-left transition cursor-pointer ${
+              active ? 'bg-emeraldSoft border-gold text-white' : 'bg-emeraldDeep/70 border-gold/20 text-emerald-100/80 hover:border-gold/50'
+            }">
+            <span class="text-xs font-semibold truncate">${active ? '☑' : '☐'} ${s.name}</span>
+            <span class="text-[11px] text-goldLight whitespace-nowrap">${s.price ? inr(s.price) : 'Base'}</span>
+          </button>`;
+      }).join('');
+    }
+
+    function toggleCustomService(id) {
+      if (state.cbServices.has(id)) state.cbServices.delete(id);
+      else state.cbServices.add(id);
+      renderCustomBuilderControls();
+      updateCustomBuilder();
+    }
+
+    function getCustomServicesSum() {
+      let sum = 0;
+      state.cbServices.forEach(id => {
+        const s = CUSTOM_SERVICES.find(x => x.id === id);
+        if (s) sum += s.price;
+      });
+      return sum;
+    }
+
+    function calcTierTotal(tierKey) {
+      return TIER_CONFIG[tierKey].basePrice + getCustomServicesSum();
+    }
+
+    function selectCustomTier(tierKey) {
+      state.cbTier = tierKey;
+      updateCustomBuilder();
+    }
+
+    function updateCustomBuilder() {
+      document.getElementById('cb-tiers-grid').innerHTML = Object.entries(TIER_CONFIG).map(([key, cfg]) => {
+        const active = state.cbTier === key;
+        const price = calcTierTotal(key);
+        return `
+          <div onclick="selectCustomTier('${key}')"
+            class="rounded-2xl p-5 border-2 cursor-pointer transition flex flex-col justify-between ${
+              active ? 'bg-emeraldSoft selected-gold' : 'bg-emeraldDeep/70 border-gold/25 hover:border-gold/60'
+            }">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider mb-2 ${
+                active ? 'bg-gold text-emeraldDeep' : 'bg-gold/15 text-goldLight'
+              }">${cfg.label}</span>
+              <p class="font-serif text-3xl font-bold text-goldLight mb-2">${inr(price)}</p>
+              <p class="text-xs text-emerald-100/80 mb-3">${cfg.desc}</p>
+              <p class="text-[11px] text-emerald-200/70">Base ${inr(cfg.basePrice)} + selected services</p>
+            </div>
+            <div class="mt-4 w-full text-center py-2 rounded-xl text-xs font-bold uppercase tracking-wider ${
+              active ? 'bg-gold text-emeraldDeep' : 'border border-gold/35 text-goldLight'
+            }">${active ? 'Selected' : 'Choose ' + cfg.label}</div>
+          </div>`;
+      }).join('');
+      updateSummary();
+    }
+
+    // ==================== LIVE SUMMARY ====================
+    function updateSummary() {
+      const dateVal = document.getElementById('event-date').value || '—';
+      const timeVal = document.getElementById('event-time').value || '—';
+      const locVal = document.getElementById('event-location').value.trim() || '—';
+      document.getElementById('sum-datetime').textContent = `${dateVal} • ${timeVal}`;
+      document.getElementById('sum-location').textContent = locVal;
+
+      const listEl = document.getElementById('sum-addons');
+      if (state.mode === 'standard') {
+        document.getElementById('sum-mode').textContent = 'Standard Packages';
+        document.getElementById('sum-event').textContent = state.eventName || 'Not selected';
+        const pkg = getSelectedPkg();
+        let total = pkg ? pkg.price : 0;
+        document.getElementById('sum-pkg').textContent = pkg ? pkg.name : 'Select a package';
+        document.getElementById('sum-pkg-price').textContent = pkg ? inr(pkg.price) : '₹0';
+        const items = [];
+        state.selectedAddOns.forEach(id => {
+          const a = ADD_ONS.find(x => x.id === id);
+          if (a) {
+            const p = a.isTiered ? state.upgradeAlbumTier : a.price;
+            const n = a.isTiered ? `Upgrade Album (${inr(p)})` : a.name;
+            total += p;
+            items.push(`<li class="flex justify-between gap-2"><span class="truncate">• ${n}</span><span class="text-goldLight whitespace-nowrap">+${inr(p)}</span></li>`);
+          }
+        });
+        listEl.innerHTML = items.length ? items.join('') : '<li class="italic text-emerald-200/50">None selected</li>';
+        document.getElementById('sum-total').textContent = inr(total);
+      } else {
+        document.getElementById('sum-mode').textContent = 'Customize Booking';
+        const evName = document.getElementById('cb-event-name').value.trim() || 'Custom Event';
+        const cfg = TIER_CONFIG[state.cbTier];
+        const total = calcTierTotal(state.cbTier);
+        document.getElementById('sum-event').textContent = evName;
+        document.getElementById('sum-pkg').textContent = `${cfg.label} Tier`;
+        document.getElementById('sum-pkg-price').textContent = inr(cfg.basePrice);
+        const items = [];
+        state.cbServices.forEach(id => {
+          const s = CUSTOM_SERVICES.find(x => x.id === id);
+          if (s) items.push(`<li class="flex justify-between gap-2"><span class="truncate">• ${s.name}</span><span class="text-goldLight whitespace-nowrap">${s.price ? '+' + inr(s.price) : 'Base'}</span></li>`);
+        });
+        listEl.innerHTML = items.length ? items.join('') : '<li class="italic text-emerald-200/50">None selected</li>';
+        document.getElementById('sum-total').textContent = inr(total);
+      }
+    }
+
+    // ==================== ANALOG CLOCK PICKER ====================
+    function openClockModal() {
+      state.clockMode = 'hour';
+      renderClockUI();
+      const m = document.getElementById('clock-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeClockModal() {
+      const m = document.getElementById('clock-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function setClockMode(mode) { state.clockMode = mode; renderClockUI(); }
+    function setClockPeriod(p) { state.clockPeriod = p; renderClockUI(); }
+    function renderClockUI() {
+      const pad = n => String(n).padStart(2, '0');
+      const hBtn = document.getElementById('clk-hour-disp');
+      const mBtn = document.getElementById('clk-min-disp');
+      hBtn.textContent = pad(state.clockHour);
+      mBtn.textContent = pad(state.clockMinute);
+      hBtn.className = `font-serif text-4xl font-bold px-3 py-1 rounded-xl bg-emeraldDeep border cursor-pointer ${state.clockMode === 'hour' ? 'border-gold text-goldLight' : 'border-transparent text-emerald-100/70'}`;
+      mBtn.className = `font-serif text-4xl font-bold px-3 py-1 rounded-xl bg-emeraldDeep border cursor-pointer ${state.clockMode === 'minute' ? 'border-gold text-goldLight' : 'border-transparent text-emerald-100/70'}`;
+      document.getElementById('clk-am-btn').className = `px-2 py-0.5 rounded-md text-xs font-bold border cursor-pointer ${state.clockPeriod === 'AM' ? 'bg-gold text-emeraldDeep border-gold' : 'border-gold/30 text-emerald-100/70'}`;
+      document.getElementById('clk-pm-btn').className = `px-2 py-0.5 rounded-md text-xs font-bold border cursor-pointer ${state.clockPeriod === 'PM' ? 'bg-gold text-emeraldDeep border-gold' : 'border-gold/30 text-emerald-100/70'}`;
+      const deg = state.clockMode === 'hour' ? (state.clockHour % 12) * 30 : state.clockMinute * 6;
+      document.getElementById('clock-hand').style.transform = `translateX(-50%) rotate(${deg}deg)`;
+      const vals = state.clockMode === 'hour' ? [12,1,2,3,4,5,6,7,8,9,10,11] : [0,5,10,15,20,25,30,35,40,45,50,55];
+      document.getElementById('clock-numbers').innerHTML = vals.map((v, i) => {
+        const angle = (i * 30 - 90) * (Math.PI / 180);
+        const x = 120 + 94 * Math.cos(angle);
+        const y = 120 + 94 * Math.sin(angle);
+        const isSel = state.clockMode === 'hour' ? v === state.clockHour : v === state.clockMinute;
+        return `<button type="button" onclick="pickClockValue(${v})" style="left:${x}px; top:${y}px;"
+          class="absolute -translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full text-xs font-bold transition cursor-pointer ${
+            isSel ? 'bg-gold text-emeraldDeep shadow-goldGlow' : 'text-emerald-100 hover:bg-gold/25'
+          }">${state.clockMode === 'minute' ? pad(v) : v}</button>`;
+      }).join('');
+    }
+    function pickClockValue(v) {
+      if (state.clockMode === 'hour') { state.clockHour = v; state.clockMode = 'minute'; }
+      else state.clockMinute = v;
+      renderClockUI();
+    }
+    function confirmClockTime() {
+      const pad = n => String(n).padStart(2, '0');
+      document.getElementById('event-time').value = `${pad(state.clockHour)}:${pad(state.clockMinute)} ${state.clockPeriod}`;
+      closeClockModal(); updateSummary();
+    }
+
+    // ==================== GPS LOCATION ====================
+    function useCurrentLocation() {
+      const status = document.getElementById('gps-status');
+      const txt = document.getElementById('gps-text');
+      if (!navigator.geolocation) {
+        status.textContent = 'Geolocation is not supported in this browser.';
+        status.classList.remove('hidden'); return;
+      }
+      txt.textContent = 'Locating...';
+      status.textContent = 'Fetching your current GPS coordinates...';
+      status.classList.remove('hidden');
+      navigator.geolocation.getCurrentPosition(async pos => {
+        const { latitude, longitude } = pos.coords;
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+          const data = await res.json();
+          document.getElementById('event-location').value = (data && data.display_name) ? data.display_name : `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+          status.textContent = 'Location auto-filled successfully.';
+        } catch {
+          document.getElementById('event-location').value = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+          status.textContent = 'Address lookup offline; filled GPS coordinates instead.';
+        }
+        txt.textContent = 'Use Current Location'; updateSummary();
+      }, () => {
+        txt.textContent = 'Use Current Location';
+        status.textContent = 'Location permission denied. Please enter your venue manually.';
+      }, { timeout: 10000 });
+    }
+
+    // ==================== SHUTTER ANIMATION ====================
+    function playShutterSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator(), og = ctx.createGain();
+        osc.frequency.setValueAtTime(1750, now);
+        og.gain.setValueAtTime(0.06, now);
+        og.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.connect(og).connect(ctx.destination);
+        osc.start(now); osc.stop(now + 0.06);
+        const bufSize = ctx.sampleRate * 0.09;
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.18));
+        const noise = ctx.createBufferSource(); noise.buffer = buf;
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.3, now + 0.13);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+        noise.connect(ng).connect(ctx.destination);
+        noise.start(now + 0.13);
+      } catch {}
+    }
+
+    function runShutterAnimation(cb) {
+      const ov = document.getElementById('shutter-overlay');
+      const iris = document.getElementById('iris-ring');
+      const flash = document.getElementById('flash-layer');
+      const badge = document.getElementById('captured-badge');
+      ov.classList.add('active'); ov.classList.remove('shutter-closed');
+      iris.classList.remove('firing'); flash.classList.remove('firing'); badge.classList.remove('firing');
+      void ov.offsetWidth;
+      playShutterSound();
+      setTimeout(() => { ov.classList.add('shutter-closed'); iris.classList.add('firing'); }, 110);
+      setTimeout(() => { flash.classList.add('firing'); ov.classList.remove('shutter-closed'); badge.classList.add('firing'); }, 350);
+      setTimeout(() => { ov.classList.remove('active'); cb && cb(); }, 1150);
+    }
+
+    // ==================== BOOKING STORAGE & SUBMIT ====================
+    function getBookings() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+      catch { return []; }
+    }
+    function saveBookings(list) { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); }
+
+    function handleBookingSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('cust-name').value.trim();
+      const phone = document.getElementById('cust-phone').value.trim();
+      const date = document.getElementById('event-date').value;
+      const time = document.getElementById('event-time').value;
+      const location = document.getElementById('event-location').value.trim() || 'To be confirmed';
+      const notes = document.getElementById('cust-notes').value.trim() || 'None';
+      if (!name || !phone || !date) { showToast('Please enter Name, Phone & Event Date.'); return; }
+
+      const id = 'AS-' + Math.floor(1000 + Math.random() * 9000);
+      let eventName = '', pkgName = '', qty = 'Digital', servicesList = [], total = 0;
+
+      if (state.mode === 'standard') {
+        const pkg = getSelectedPkg();
+        eventName = state.eventName || 'Event';
+        pkgName = pkg ? pkg.name : 'Standard';
+        qty = pkg ? pkg.qty : 'Digital';
+        total = pkg ? pkg.price : 0;
+        state.selectedAddOns.forEach(aid => {
+          const a = ADD_ONS.find(x => x.id === aid);
+          if (a) {
+            const p = a.isTiered ? state.upgradeAlbumTier : a.price;
+            servicesList.push(`${a.isTiered ? 'Upgrade Album' : a.name} (${inr(p)})`);
+            total += p;
+          }
+        });
+      } else {
+        eventName = document.getElementById('cb-event-name').value.trim() || 'Custom Event';
+        const cfg = TIER_CONFIG[state.cbTier];
+        pkgName = `${cfg.label} (Custom)`;
+        qty = 'Flat Package';
+        total = calcTierTotal(state.cbTier);
+        state.cbServices.forEach(sid => {
+          const s = CUSTOM_SERVICES.find(x => x.id === sid);
+          if (s) servicesList.push(s.name);
+        });
+      }
+
+      const record = {
+        id,
+        timestamp: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+        customerName: name, phone, event: eventName,
+        mode: state.mode === 'standard' ? 'Standard' : 'Custom',
+        packageTier: pkgName, photoQty: qty,
+        services: servicesList.join(', ') || 'None',
+        date, time, location, total, notes, status: 'Pending'
+      };
+
+      const all = getBookings(); all.unshift(record); saveBookings(all);
+
+      document.getElementById('conf-id').textContent = id;
+      document.getElementById('conf-body').innerHTML = `
+        <div class="grid grid-cols-2 gap-2.5 bg-gray-50 p-4 rounded-2xl border border-gray-200 text-xs">
+          <div><span class="text-gray-500 block">Customer</span><strong class="text-emeraldDeep">${name}</strong></div>
+          <div><span class="text-gray-500 block">Phone</span><strong class="text-emeraldDeep">${phone}</strong></div>
+          <div><span class="text-gray-500 block">Event</span><strong class="text-emeraldDeep">${eventName}</strong></div>
+          <div><span class="text-gray-500 block">Package / Tier</span><strong class="text-emeraldDeep">${pkgName}</strong></div>
+          <div><span class="text-gray-500 block">Date &amp; Time</span><strong class="text-emeraldDeep">${date} • ${time}</strong></div>
+          <div><span class="text-gray-500 block">Type</span><strong class="text-emeraldDeep">${qty}</strong></div>
+          <div class="col-span-2"><span class="text-gray-500 block">Location</span><span class="text-gray-800">${location}</span></div>
+          <div class="col-span-2"><span class="text-gray-500 block">Add-Ons / Services</span><span class="text-gray-800">${record.services}</span></div>
+        </div>
+        <div class="flex justify-between items-center p-4 rounded-2xl bg-emeraldDeep text-goldLight">
+          <span class="text-xs font-bold uppercase tracking-wider">Estimated Total</span>
+          <span class="font-serif text-2xl font-bold">${inr(total)}</span>
+        </div>`;
+
+      const summary = `*ANGEL STUDIO Booking*\nID: ${id}\nCustomer: ${name} (${phone})\nEvent: ${eventName}\nMode: ${record.mode}\nPackage/Tier: ${pkgName}\nType: ${qty}\nServices: ${record.services}\nDate & Time: ${date} • ${time}\nLocation: ${location}\nTotal Estimate: ${inr(total)}\nNotes: ${notes}`;
+      state.latestSummaryText = summary;
+      document.getElementById('conf-wa-btn').href = `https://wa.me/919940339464?text=${encodeURIComponent(summary)}`;
+
+      runShutterAnimation(() => {
+        const m = document.getElementById('confirm-modal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      });
+    }
+
+    function closeConfirmModal() {
+      const m = document.getElementById('confirm-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function copyBookingSummary() {
+      const ta = document.createElement('textarea');
+      ta.value = state.latestSummaryText;
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+      const b = document.getElementById('conf-copy-btn');
+      b.textContent = 'Copied!';
+      setTimeout(() => b.textContent = 'Copy Summary', 1800);
+    }
+
+    function bookAnotherEvent() {
+      closeConfirmModal();
+      document.getElementById('booking-form').reset();
+      document.getElementById('event-time').value = '06:30 PM';
+      state.selectedAddOns.clear();
+      renderAddOns(); updateSummary();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== ADMIN PORTAL ====================
+    function openAdminGate() {
+      if (state.adminUnlocked) showAdminView();
+      else {
+        document.getElementById('admin-pw-input').value = '';
+        document.getElementById('admin-pw-error').classList.add('hidden');
+        const m = document.getElementById('admin-login-modal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      }
+    }
+    function closeAdminLogin() {
+      const m = document.getElementById('admin-login-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function toggleAdminPw() {
+      const inp = document.getElementById('admin-pw-input');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      if (document.getElementById('admin-pw-input').value === ADMIN_PASSWORD) {
+        state.adminUnlocked = true; closeAdminLogin(); showAdminView();
+      } else document.getElementById('admin-pw-error').classList.remove('hidden');
+    }
+    function showAdminView() {
+      document.getElementById('customer-view').classList.add('hidden');
+      document.getElementById('admin-view').classList.remove('hidden');
+      document.getElementById('nav-admin-btn').className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-gold text-emeraldDeep shadow-goldGlow transition cursor-pointer';
+      renderAdminTable();
+    }
+    function logoutAdmin() { state.adminUnlocked = false; showCustomerView(); }
+
+    function getFilteredBookings() {
+      const q = (document.getElementById('admin-search').value || '').toLowerCase().trim();
+      const st = document.getElementById('admin-status-filter').value;
+      return getBookings().filter(b => {
+        const okSt = st === 'All' || b.status === st;
+        const okQ = !q || [b.id, b.customerName, b.phone, b.event, b.packageTier].join(' ').toLowerCase().includes(q);
+        return okSt && okQ;
+      });
+    }
+
+    function renderAdminTable() {
+      const all = getBookings();
+      const rows = getFilteredBookings();
+      document.getElementById('kpi-total').textContent = all.length;
+      document.getElementById('kpi-revenue').textContent = inr(all.reduce((s, b) => s + Number(b.total || 0), 0));
+      document.getElementById('kpi-pending').textContent = all.filter(b => b.status === 'Pending').length;
+      document.getElementById('kpi-confirmed').textContent = all.filter(b => b.status === 'Confirmed').length;
+
+      const tbody = document.getElementById('admin-tbody');
+      const empty = document.getElementById('admin-empty');
+      if (!rows.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = rows.map(b => `
+        <tr class="hover:bg-gray-50">
+          <td class="px-4 py-3 font-mono font-bold text-emeraldDeep whitespace-nowrap">${b.id}</td>
+          <td class="px-4 py-3 text-xs text-gray-600 whitespace-nowrap">${b.timestamp}</td>
+          <td class="px-4 py-3"><strong class="text-emeraldDeep block">${b.customerName}</strong><span class="text-xs text-gray-500">${b.phone}</span></td>
+          <td class="px-4 py-3"><strong>${b.event}</strong><span class="block text-xs text-gray-600">${b.packageTier}</span></td>
+          <td class="px-4 py-3 whitespace-nowrap">${b.photoQty}</td>
+          <td class="px-4 py-3 text-xs text-gray-600 max-w-[190px]">${b.services}</td>
+          <td class="px-4 py-3 text-xs whitespace-nowrap">${b.date}<br>${b.time}</td>
+          <td class="px-4 py-3 text-xs text-gray-600 max-w-[160px]">${b.location}</td>
+          <td class="px-4 py-3 font-bold text-goldDark whitespace-nowrap">${inr(b.total)}</td>
+          <td class="px-4 py-3">
+            <select onchange="updateStatus('${b.id}', this.value)" class="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-semibold">
+              ${['Pending','Confirmed','Completed','Cancelled'].map(s => `<option ${b.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </td>
+          <td class="px-4 py-3 text-center">
+            <button type="button" onclick="deleteOrder('${b.id}')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 text-xs font-semibold cursor-pointer">Delete</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function updateStatus(id, st) {
+      const list = getBookings();
+      const item = list.find(b => b.id === id);
+      if (item) { item.status = st; saveBookings(list); renderAdminTable(); }
+    }
+    function deleteOrder(id) { saveBookings(getBookings().filter(b => b.id !== id)); renderAdminTable(); }
+
+    function loadSampleOrders() {
+      const samples = [
+        {
+          id: 'AS-4821', timestamp: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+          customerName: 'Karthik Raj', phone: '9840123456', event: 'Corporate Event', mode: 'Standard',
+          packageTier: 'C02 Executive', photoQty: 'Digital', services: 'Drone Coverage (₹12,000)',
+          date: '2027-02-14', time: '09:00 AM', location: 'Guindy, Chennai', total: 62000, notes: 'Annual summit', status: 'Confirmed'
+        },
+        {
+          id: 'AS-5109', timestamp: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+          customerName: 'Priya Menon', phone: '9940987654', event: 'Corporate Meetup', mode: 'Custom',
+          packageTier: 'Moderate (Custom)', photoQty: 'Flat Package', services: 'Traditional Photo, Candid Photo',
+          date: '2027-01-22', time: '06:30 PM', location: 'Ambattur, Chennai', total: 20000, notes: 'Stage & group shots', status: 'Pending'
+        }
+      ];
+      saveBookings([...samples, ...getBookings()]);
+      renderAdminTable();
+    }
+
+    function exportBookingsExcel() {
+      const data = getFilteredBookings().map(b => ({
+        'Booking ID': b.id, 'Date Booked': b.timestamp, 'Customer': b.customerName, 'Phone': b.phone,
+        'Event': b.event, 'Mode': b.mode, 'Package / Tier': b.packageTier, 'Type / Qty': b.photoQty,
+        'Services / Add-Ons': b.services, 'Event Date': b.date, 'Event Time': b.time,
+        'Location': b.location, 'Total (INR)': b.total, 'Notes': b.notes, 'Status': b.status
+      }));
+      if (!data.length) return;
+      try {
+        if (typeof XLSX !== 'undefined') {
+          const ws = XLSX.utils.json_to_sheet(data);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'Bookings');
+          XLSX.writeFile(wb, 'Angel_Studio_Bookings.xlsx');
+          return;
+        }
+      } catch {}
+      const headers = Object.keys(data[0]);
+      const csv = [headers.join(','), ...data.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'Angel_Studio_Bookings.csv'; a.click();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('footer-year').textContent = new Date().getFullYear();
+      renderEventCards();
+      renderPackages();
+      renderAddOns();
+      renderCustomBuilderControls();
+      updateCustomBuilder();
+      updateSummary();
+    });
+  </script>
+</body>
+</html>
